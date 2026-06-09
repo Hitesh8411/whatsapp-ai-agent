@@ -1,0 +1,59 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id          String    @id @default(uuid())
+  whatsappId  String    @unique @map("whatsapp_id") // WhatsApp phone number / unique sender ID
+  name        String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  memories    Memory[]
+  tasks       Task[]
+  messages    Message[]
+
+  @@map("users")
+}
+
+model Memory {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   // e.g. "deadline", "note", "preference"
+  content   String
+  metadata  Json?    // Holds unstructured/structured metadata
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("memories")
+}
+
+model Task {
+  id          String    @id @default(uuid())
+  userId      String    @map("user_id")
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  description String
+  dueDate     DateTime? @map("due_date")
+  status      String    @default("PENDING") // PENDING, COMPLETED
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@map("tasks")
+}
+
+model Message {
+  id                String   @id @default(uuid())
+  userId            String   @map("user_id")
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sender            String   // "USER" or "BOT"
+  content           String
+  whatsappMessageId String?  @map("whatsapp_message_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@map("messages")
+}
